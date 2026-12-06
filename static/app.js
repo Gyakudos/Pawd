@@ -1,4 +1,4 @@
-const refreshBtn = document.getElementById('refreshBtn');
+﻿const refreshBtn = document.getElementById('refreshBtn');
 const resetWalkthroughBtn = document.getElementById('resetWalkthroughBtn');
 const consoleWalkthroughEl = document.getElementById('consoleWalkthrough');
 const consoleWalkthroughTitle = document.getElementById('consoleWalkthroughTitle');
@@ -7,6 +7,7 @@ const consoleProgressFill = document.getElementById('consoleProgressFill');
 const consoleProgressText = document.getElementById('consoleProgressText');
 const resetConsoleWalkthroughBtn = document.getElementById('resetConsoleWalkthroughBtn');
 const installAdbBtn = document.getElementById('installAdbBtn');
+const installFlutterBtn = document.getElementById('installFlutterBtn');
 const adbInstallMsg = document.getElementById('adbInstallMsg');
 const autoLaunchToggle = document.getElementById('autoLaunchToggle');
 const launchPhoneBtn = document.getElementById('launchPhoneBtn');
@@ -193,7 +194,7 @@ Object.keys(stepState).forEach(k => {
   else if (stepState[k] === false || stepState[k] == null) delete stepState[k];
 });
 const sessionStartedAt = Date.now();
-let appVersion = '001.002.001.2026';
+let appVersion = '001.002.002.2026';
 
 const stepSets = {
   android: {
@@ -697,7 +698,7 @@ function updateProgressInto(category, fillEl, textEl) {
   const skipped = statuses.filter(s => s === 'skip').length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   if (fillEl) fillEl.style.width = pct + '%';
-  if (textEl) textEl.textContent = `${done} / ${total} pass${failed ? ` · ${failed} fail` : ''}${skipped ? ` · ${skipped} skip` : ''}`;
+  if (textEl) textEl.textContent = `${done} / ${total} pass${failed ? ` Â· ${failed} fail` : ''}${skipped ? ` Â· ${skipped} skip` : ''}`;
 }
 
 function renderWalkthrough() {
@@ -909,6 +910,21 @@ async function installAdb() {
   }
 }
 
+async function installFlutter() {
+  installFlutterBtn.disabled = true;
+  adbInstallMsg.textContent = 'Downloading and installing Flutter SDK (this can take a while)...';
+  try {
+    const res = await fetch('/api/flutter/install', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    adbInstallMsg.textContent = (data.message || 'Flutter installed.') + (data.path ? ` Path: ${data.path}` : '');
+  } catch (e) {
+    adbInstallMsg.textContent = 'Flutter install failed: ' + e.message;
+  } finally {
+    installFlutterBtn.disabled = false;
+  }
+}
+
 async function fetchPhoneStatus() {
   const res = await fetch('/api/phone/status', { cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -934,7 +950,7 @@ function renderPhoneStatus(data) {
   const running = data.running ? 'running' : 'not running';
   const apk = data.apkAvailable ? 'APK ready' : 'APK missing';
   let html = `<strong>Phone:</strong> <code>${escapeHtml(data.serial)}</code><br>` +
-    `<strong>Pawd Self Test:</strong> ${installed} · ${running}<br>` +
+    `<strong>Pawd Self Test:</strong> ${installed} Â· ${running}<br>` +
     `<strong>Bundle:</strong> ${apk}<br>` +
     `<strong>Auto-launch on connect:</strong> ${data.autoLaunch ? 'on' : 'off'}`;
   if (data.lastAutoResult && !data.lastAutoResult.ok) {
@@ -961,7 +977,7 @@ async function startPhoneApp(manual = true) {
   addMarker('Started phone self-test app');
   phoneStatusEl.textContent = manual
     ? 'Installing and launching the phone test app...'
-    : 'Phone detected — installing and launching the phone test app...';
+    : 'Phone detected â€” installing and launching the phone test app...';
   try {
     const res = await fetch('/api/phone/start', {
       method: 'POST',
@@ -1038,10 +1054,10 @@ function renderDinputStatus(data) {
     return;
   }
   if (!diDevices.length) {
-    dinputStatusEl.textContent = 'DirectInput ready · no joystick devices enumerated.';
+    dinputStatusEl.textContent = 'DirectInput ready Â· no joystick devices enumerated.';
     return;
   }
-  const names = diDevices.map((d, i) => `#${i + 1} ${d.name || 'Unknown'}`).join(' · ');
+  const names = diDevices.map((d, i) => `#${i + 1} ${d.name || 'Unknown'}`).join(' Â· ');
   dinputStatusEl.innerHTML = `<strong>DirectInput devices (${diDevices.length}):</strong> ` +
     escapeHtml(names) +
     ` <button id="refreshDinputBtn" class="link-button" type="button">rescan</button>`;
@@ -1184,7 +1200,7 @@ function renderMappingFields() {
   const custom = !!controllerMappings[guid];
   mappingStatusEl.textContent = custom
     ? `Custom mapping for #${index + 1}: ${name}`
-    : `Factory mapping for #${index + 1}: ${name} — click Save to customize.`;
+    : `Factory mapping for #${index + 1}: ${name} â€” click Save to customize.`;
 }
 
 function collectMappingFromEditor() {
@@ -1223,7 +1239,7 @@ function stopLearning(cancelled = false) {
     btn.classList.remove('listening');
     btn.textContent = 'Learn';
   });
-  if (cancelled && mappingStatusEl) mappingStatusEl.textContent = 'Learn timed out — press Learn to try again.';
+  if (cancelled && mappingStatusEl) mappingStatusEl.textContent = 'Learn timed out â€” press Learn to try again.';
 }
 
 function startLearning(target, button) {
@@ -1238,10 +1254,10 @@ function startLearning(target, button) {
   });
   if (button) {
     button.classList.add('listening');
-    button.textContent = 'Listening…';
+    button.textContent = 'Listeningâ€¦';
   }
   mappingStatusEl.textContent = target.startsWith('button:')
-    ? 'Press the physical button now…' : 'Move the physical axis now…';
+    ? 'Press the physical button nowâ€¦' : 'Move the physical axis nowâ€¦';
   learningTimer = setTimeout(() => stopLearning(true), 10000);
   pollLiveState();
 }
@@ -1256,7 +1272,7 @@ function applyLearnedValue(value) {
   if (!field) return;
   field.value = String(value);
   stopLearning();
-  mappingStatusEl.textContent = `Learned ${key} → ${value}. Click Save mapping to keep it.`;
+  mappingStatusEl.textContent = `Learned ${key} â†’ ${value}. Click Save mapping to keep it.`;
   addMarker(`Learned ${key} = ${value}`);
 }
 
@@ -1333,11 +1349,11 @@ function renderControllerStatus(data) {
   const controllers = data.controllers || [];
   const live = data.liveInputAvailable
     ? 'Live input ready (XInput / DirectInput)' : 'Live input unavailable';
-  const demo = data.demoMode ? ' · demo mode ON' : '';
+  const demo = data.demoMode ? ' Â· demo mode ON' : '';
   const indices = (data.xinputIndices || []).map(i => `P${i + 1}`).join(', ');
-  const xinfo = indices ? ` · XInput: ${indices}` : '';
+  const xinfo = indices ? ` Â· XInput: ${indices}` : '';
   const diCount = data.dinputDeviceCount || 0;
-  const diinfo = diCount ? ` · DirectInput: ${diCount}` : '';
+  const diinfo = diCount ? ` Â· DirectInput: ${diCount}` : '';
   const summary = escapeHtml(live + xinfo + diinfo + demo);
   if (!controllers.length) {
     controllerStatusEl.innerHTML = '<strong>Controllers:</strong> none detected by PnP. ' +
@@ -1352,7 +1368,7 @@ function renderControllerStatus(data) {
     return `<div class="controller-row">
       <span class="badge controller">${escapeHtml(c.family || 'generic')}</span>
       <strong>${escapeHtml(c.name)}</strong>
-      <span class="muted">${escapeHtml(c.status || '')}${ids ? ' · ' + ids : ''}</span>
+      <span class="muted">${escapeHtml(c.status || '')}${ids ? ' Â· ' + ids : ''}</span>
     </div>`;
   }).join('');
   controllerStatusEl.innerHTML = `<strong>Controllers detected:</strong> ${controllers.length}<br>${rows}` +
@@ -1537,7 +1553,7 @@ function renderLive(data) {
       const rawButtons = state.rawButtons || [];
       const axes = state.rawAllAxes || {};
       const axisText = Object.entries(axes).map(([key, value]) => `${key}:${value}`).join('  ');
-      mappingRawEl.textContent = `Raw buttons: ${rawButtons.length ? rawButtons.join(', ') : 'none'} · ${axisText}`;
+      mappingRawEl.textContent = `Raw buttons: ${rawButtons.length ? rawButtons.join(', ') : 'none'} Â· ${axisText}`;
     } else {
       mappingRawEl.textContent = 'Raw input: select DirectInput as the input source to inspect.';
     }
@@ -1548,7 +1564,7 @@ function renderLive(data) {
     if (data.dinputError) reasons.push('DirectInput: ' + data.dinputError);
     liveSourceEl.textContent = 'No input on this index';
     liveSourceEl.className = 'live-source off';
-    const err = reasons.length ? ` (${escapeHtml(reasons.join(' · '))})` : '';
+    const err = reasons.length ? ` (${escapeHtml(reasons.join(' Â· '))})` : '';
     liveMetaEl.textContent = 'Connect a controller, choose an input source, or enable demo mode' + err;
     Object.values(buttonEls).forEach(el => el.classList.remove('active'));
     moveStick(stickLeftEl, 0, 0);
@@ -1560,8 +1576,8 @@ function renderLive(data) {
   const demo = source === 'demo';
   applyGlyphs(state.deviceName);
   const label = source === 'dinput'
-    ? `DirectInput · #${state.index + 1}`
-    : (demo ? 'Demo mode (synthetic)' : `XInput · Player ${state.index + 1}`);
+    ? `DirectInput Â· #${state.index + 1}`
+    : (demo ? 'Demo mode (synthetic)' : `XInput Â· Player ${state.index + 1}`);
   liveSourceEl.textContent = label;
   liveSourceEl.className = 'live-source' + (demo ? ' demo' : ' on');
 
@@ -1577,8 +1593,8 @@ function renderLive(data) {
 
   const battery = state.battery || {};
   const pct = battery.percent != null ? `${battery.percent}%` : 'unknown';
-  const device = state.deviceName ? `${state.deviceName} · ` : '';
-  liveMetaEl.textContent = device + `Packet ${state.packet} · Battery ${pct} · ` +
+  const device = state.deviceName ? `${state.deviceName} Â· ` : '';
+  liveMetaEl.textContent = device + `Packet ${state.packet} Â· Battery ${pct} Â· ` +
     `LT ${Math.round(lt * 100)}% / RT ${Math.round(rt * 100)}%`;
   noteObserved(state);
   renderObserved();
@@ -1621,7 +1637,7 @@ function renderBatterySample(sample) {
   if (!sample) return;
   const pct = sample.percent != null ? `${sample.percent}%` : '--%';
   batteryPercentEl.textContent = pct;
-  const precision = sample.precision ? ` · ${sample.precision}` : '';
+  const precision = sample.precision ? ` Â· ${sample.precision}` : '';
   batterySourceEl.textContent = `${sample.device || sample.source || 'unknown'}${precision}`;
   batteryNoteEl.textContent = sample.note || '';
   if (sample.available === false) batteryStateEl.textContent = 'Unavailable';
@@ -1650,15 +1666,15 @@ function renderBattery(data) {
 
   if (!result) {
     batteryResultEl.textContent = data.running
-      ? 'Test running — watching for a battery level change.'
+      ? 'Test running â€” watching for a battery level change.'
       : 'No test run yet.';
   } else {
     let text = `${(result.status || 'unknown').toUpperCase()}: ${result.reason || ''}`;
     if (result.startPercent != null && result.endPercent != null) {
-      text += ` (${result.startPercent}% → ${result.endPercent}%)`;
+      text += ` (${result.startPercent}% â†’ ${result.endPercent}%)`;
     }
     if (result.estimatedRuntimeMinutes != null) {
-      text += ` · estimated runtime ${result.estimatedRuntimeMinutes} min`;
+      text += ` Â· estimated runtime ${result.estimatedRuntimeMinutes} min`;
     }
     batteryResultEl.textContent = text;
     if (result.status === 'pass') markStepDone('battery', 'controller');
@@ -1671,7 +1687,7 @@ function renderBattery(data) {
       const time = new Date(s.at * 1000).toLocaleTimeString();
       const pct = s.percent != null ? `${s.percent}%` : 'n/a';
       const charge = s.charging === true ? 'charging' : (s.charging === false ? 'discharging' : '');
-      return `${time}  ${pct}  ${s.source || ''}${charge ? ' · ' + charge : ''}`;
+      return `${time}  ${pct}  ${s.source || ''}${charge ? ' Â· ' + charge : ''}`;
     }).join('\n');
   }
 }
@@ -1826,17 +1842,17 @@ function ps5Criteria() {
 
 function ps5CriteriaSummary(c = ps5Criteria()) {
   const power = c.maxWatts > 0
-    ? ` · charge power ${c.minWatts > 0 ? `${c.minWatts}–${c.maxWatts}` : `≤ ${c.maxWatts}`} W`
-    : c.minWatts > 0 ? ` · charge power ≥ ${c.minWatts} W` : '';
-  return `GOOD when temp ≤ ${c.maxTemp} °C` +
-    `${c.minRpm > 0 ? ` and fan ≥ ${c.minRpm} RPM` : ' (no fan minimum)'}` +
-    ` · ping ≤ ${c.maxPingMs} ms with ≤ ${c.maxLoss}% loss` +
-    ` · charge gain ≥ +${c.minGain}%` + power;
+    ? ` Â· charge power ${c.minWatts > 0 ? `${c.minWatts}â€“${c.maxWatts}` : `â‰¤ ${c.maxWatts}`} W`
+    : c.minWatts > 0 ? ` Â· charge power â‰¥ ${c.minWatts} W` : '';
+  return `GOOD when temp â‰¤ ${c.maxTemp} Â°C` +
+    `${c.minRpm > 0 ? ` and fan â‰¥ ${c.minRpm} RPM` : ' (no fan minimum)'}` +
+    ` Â· ping â‰¤ ${c.maxPingMs} ms with â‰¤ ${c.maxLoss}% loss` +
+    ` Â· charge gain â‰¥ +${c.minGain}%` + power;
 }
 
 function ps5ChargeVerdict(r) {
   const reasons = [];
-  if (r.delta >= r.minGain) reasons.push(`+${r.delta}% ≥ +${r.minGain}% minimum`);
+  if (r.delta >= r.minGain) reasons.push(`+${r.delta}% â‰¥ +${r.minGain}% minimum`);
   else reasons.push(`+${r.delta}% < +${r.minGain}% minimum`);
   return { good: r.delta >= r.minGain, reasons };
 }
@@ -1856,7 +1872,7 @@ function ps5PingVerdict(p, c = ps5Criteria()) {
 
 function ps5ThermalVerdict(r, c = ps5Criteria()) {
   const reasons = [];
-  if (r.tempC > c.maxTemp) reasons.push(`${r.tempC} °C > ${c.maxTemp} °C limit`);
+  if (r.tempC > c.maxTemp) reasons.push(`${r.tempC} Â°C > ${c.maxTemp} Â°C limit`);
   if (r.rpm != null && c.minRpm > 0 && r.rpm < c.minRpm) {
     reasons.push(`${r.rpm} RPM < ${c.minRpm} RPM minimum`);
   }
@@ -1890,7 +1906,7 @@ function ps5SaveCriteriaFromInputs() {
   };
   savePs5State();
   renderPs5();
-  addMarker(`PS5: criteria saved — ${ps5CriteriaSummary()}`);
+  addMarker(`PS5: criteria saved â€” ${ps5CriteriaSummary()}`);
 }
 
 function ps5RestoreDefaultCriteria() {
@@ -1917,8 +1933,8 @@ function renderPs5() {
   const charge = ps5State.charge;
   if (charge && charge.before) {
     ps5Set(ps5ChargeBefore,
-      `Before: ${charge.before.percent}% · ${charge.before.precision || 'unknown precision'}` +
-      ` · ${charge.before.device || charge.before.source || 'unknown source'} · ${ps5Stamp(charge.before.at)}`);
+      `Before: ${charge.before.percent}% Â· ${charge.before.precision || 'unknown precision'}` +
+      ` Â· ${charge.before.device || charge.before.source || 'unknown source'} Â· ${ps5Stamp(charge.before.at)}`);
     parts.push('charge reading');
   }
   if (charge && charge.result) {
@@ -1926,9 +1942,9 @@ function renderPs5() {
     const v = ps5ChargeVerdict(r);
     if (!v.good) badCount += 1;
     ps5Set(ps5ChargeAfter,
-      `${ps5VerdictText(v)}: ${r.before.percent}% → ${r.after.percent}%` +
+      `${ps5VerdictText(v)}: ${r.before.percent}% â†’ ${r.after.percent}%` +
       ` (${r.delta >= 0 ? '+' : ''}${r.delta}% in ${(r.elapsedMs / 60000).toFixed(1)} min,` +
-      ` ${r.rate == null ? '—' : r.rate.toFixed(1)} %/min) · ${v.reasons.join('; ')}`,
+      ` ${r.rate == null ? 'â€”' : r.rate.toFixed(1)} %/min) Â· ${v.reasons.join('; ')}`,
       v.good ? 'ok' : 'warn');
     parts.push('charge result');
   } else if (charge && charge.before) {
@@ -1937,7 +1953,7 @@ function renderPs5() {
 
   const events = ps5State.pairing.events || [];
   ps5PairEvents.innerHTML = events.length
-    ? events.map(ev => `<div>${escapeHtml(ps5Stamp(ev.at))} — controller left PC: ${escapeHtml(ev.gone.join(', '))}</div>`).join('')
+    ? events.map(ev => `<div>${escapeHtml(ps5Stamp(ev.at))} â€” controller left PC: ${escapeHtml(ev.gone.join(', '))}</div>`).join('')
     : 'No events recorded.';
   if (!ps5Watcher) {
     ps5Set(ps5PairStatus, events.length
@@ -1952,9 +1968,9 @@ function renderPs5() {
     if (!v.good) badCount += 1;
     ps5Set(ps5PingResult,
       `${ps5VerdictText(v)}: ${ping.host}: ${ping.reachable ? 'reachable' : 'unreachable'}` +
-      ` · loss ${ping.lossPercent == null ? '—' : ping.lossPercent + '%'}` +
-      ` · avg ${ping.avgMs == null ? '—' : ping.avgMs + ' ms'}` +
-      ` · ${v.reasons.join('; ')}`,
+      ` Â· loss ${ping.lossPercent == null ? 'â€”' : ping.lossPercent + '%'}` +
+      ` Â· avg ${ping.avgMs == null ? 'â€”' : ping.avgMs + ' ms'}` +
+      ` Â· ${v.reasons.join('; ')}`,
       v.good ? 'ok' : 'warn');
     parts.push('ping');
   }
@@ -1968,18 +1984,18 @@ function renderPs5() {
     const min = temps.length ? Math.min(...temps) : null;
     const max = temps.length ? Math.max(...temps) : null;
     ps5Set(ps5ThermalSummary,
-      `${readings.length} reading(s) · temp ${min ?? '—'}–${max ?? '—'} °C` +
-      ` · max fan ${rpms.length ? Math.max(...rpms) : '—'} RPM` +
-      ` · ${bad ? `${bad} BAD` : 'all GOOD'}`,
+      `${readings.length} reading(s) Â· temp ${min ?? 'â€”'}â€“${max ?? 'â€”'} Â°C` +
+      ` Â· max fan ${rpms.length ? Math.max(...rpms) : 'â€”'} RPM` +
+      ` Â· ${bad ? `${bad} BAD` : 'all GOOD'}`,
       bad ? 'warn' : 'ok');
     ps5ThermalList.innerHTML = readings.map(r => {
       const v = r.verdict || ps5ThermalVerdict(r, c);
       return `<div class="ps5-temp-row">
-        <span>${escapeHtml(ps5Stamp(r.at))} · ${escapeHtml(r.zone)} · ${escapeHtml(r.tempC)} °C</span>
-        <span>${r.rpm == null ? 'fan —' : `fan ${escapeHtml(r.rpm)} RPM`} ·
+        <span>${escapeHtml(ps5Stamp(r.at))} Â· ${escapeHtml(r.zone)} Â· ${escapeHtml(r.tempC)} Â°C</span>
+        <span>${r.rpm == null ? 'fan â€”' : `fan ${escapeHtml(r.rpm)} RPM`} Â·
           <strong style="color:${v.good ? '#4ade80' : '#f87171'}">${ps5VerdictText(v)}</strong>
-          ${v.reasons.length ? ` · ${escapeHtml(v.reasons.join('; '))}` : ''}
-          ${r.note ? ` · ${escapeHtml(r.note)}` : ''}</span>
+          ${v.reasons.length ? ` Â· ${escapeHtml(v.reasons.join('; '))}` : ''}
+          ${r.note ? ` Â· ${escapeHtml(r.note)}` : ''}</span>
       </div>`;
     }).join('');
     parts.push(`${readings.length} thermal reading(s)`);
@@ -1989,7 +2005,7 @@ function renderPs5() {
   }
 
   if (badCount) parts.push(`${badCount} BAD measurement(s)`);
-  ps5Badge.textContent = parts.length ? parts.join(' · ') : 'No readings yet';
+  ps5Badge.textContent = parts.length ? parts.join(' Â· ') : 'No readings yet';
   ps5Badge.className = badCount ? 'warn' : parts.length ? '' : 'muted';
 }
 
@@ -2088,7 +2104,7 @@ async function ps5PollPairWatch() {
       return;
     }
     ps5Set(ps5PairStatus,
-      `Watching… ${names.length} controller(s) still on PC · ${Math.ceil((ps5Watcher.until - Date.now()) / 1000)}s left`);
+      `Watchingâ€¦ ${names.length} controller(s) still on PC Â· ${Math.ceil((ps5Watcher.until - Date.now()) / 1000)}s left`);
   } catch (e) {
     ps5Set(ps5PairStatus, `Watch error: ${e.message}`, 'warn');
   }
@@ -2153,7 +2169,7 @@ async function ps5Ping() {
 function ps5AddThermal() {
   const tempC = Number.parseFloat(ps5TempC.value);
   if (!Number.isFinite(tempC)) {
-    ps5Set(ps5ThermalSummary, 'Enter a temperature in °C.', 'warn');
+    ps5Set(ps5ThermalSummary, 'Enter a temperature in Â°C.', 'warn');
     return;
   }
   const rpm = ps5FanRpm.value === '' ? null : Number(ps5FanRpm.value);
@@ -2177,7 +2193,7 @@ function ps5AddThermal() {
   const allGood = ps5State.thermal.every(r => r.good);
   setPs5Step('thermal', allGood ? 'pass' : 'fail', 'PS5 thermal readings');
   renderPs5();
-  addMarker(`PS5: thermal ${ps5TempZone.value} ${tempC}°C ${allGood ? 'GOOD' : `BAD (${verdict.reasons.join('; ')})`}`);
+  addMarker(`PS5: thermal ${ps5TempZone.value} ${tempC}Â°C ${allGood ? 'GOOD' : `BAD (${verdict.reasons.join('; ')})`}`);
 }
 
 function ps5ClearThermal() {
@@ -2378,7 +2394,7 @@ function consoleSaveCriteria(id) {
   };
   saveConsoleState(id);
   renderConsoleCheck(id);
-  addMarker(`${CONSOLE_CHECK_META[id].title}: criteria saved — ${consoleCriteriaSummary(consoleCriteria(id))}`);
+  addMarker(`${CONSOLE_CHECK_META[id].title}: criteria saved â€” ${consoleCriteriaSummary(consoleCriteria(id))}`);
 }
 
 function consoleResetCriteria(id) {
@@ -2428,8 +2444,8 @@ function renderConsoleCheck(id) {
 
   if (state.charge && state.charge.before) {
     consoleSet(consoleEl(id, 'charge-before-out'),
-      `Before: ${state.charge.before.percent}% · ${state.charge.before.precision || 'unknown precision'}` +
-      ` · ${state.charge.before.device || state.charge.before.source || 'unknown source'} · ${ps5Stamp(state.charge.before.at)}`);
+      `Before: ${state.charge.before.percent}% Â· ${state.charge.before.precision || 'unknown precision'}` +
+      ` Â· ${state.charge.before.device || state.charge.before.source || 'unknown source'} Â· ${ps5Stamp(state.charge.before.at)}`);
     parts.push('charge reading');
   }
   if (state.charge && state.charge.result) {
@@ -2437,9 +2453,9 @@ function renderConsoleCheck(id) {
     const v = ps5ChargeVerdict(r);
     if (!v.good) badCount += 1;
     consoleSet(consoleEl(id, 'charge-after-out'),
-      `${ps5VerdictText(v)}: ${r.before.percent}% → ${r.after.percent}%` +
+      `${ps5VerdictText(v)}: ${r.before.percent}% â†’ ${r.after.percent}%` +
       ` (${r.delta >= 0 ? '+' : ''}${r.delta}% in ${(r.elapsedMs / 60000).toFixed(1)} min,` +
-      ` ${r.rate == null ? '—' : r.rate.toFixed(1)} %/min) · ${v.reasons.join('; ')}`,
+      ` ${r.rate == null ? 'â€”' : r.rate.toFixed(1)} %/min) Â· ${v.reasons.join('; ')}`,
       v.good ? 'ok' : 'warn');
     parts.push('charge result');
   } else if (state.charge && state.charge.before) {
@@ -2455,19 +2471,19 @@ function renderConsoleCheck(id) {
       const min = watts.length ? Math.min(...watts) : null;
       const max = watts.length ? Math.max(...watts) : null;
       consoleSet(consoleEl(id, 'power-summary'),
-        `${powerReadings.length} reading(s) · ${min ?? '—'}–${max ?? '—'} W` +
-        ` · ${bad ? `${bad} BAD` : 'all GOOD'}`,
+        `${powerReadings.length} reading(s) Â· ${min ?? 'â€”'}â€“${max ?? 'â€”'} W` +
+        ` Â· ${bad ? `${bad} BAD` : 'all GOOD'}`,
         bad ? 'warn' : 'ok');
       const list = consoleEl(id, 'power-list');
       if (list) {
         list.innerHTML = powerReadings.map(r => {
           const v = r.verdict || consolePowerVerdict(r, c);
           return `<div class="ps5-temp-row">
-            <span>${escapeHtml(ps5Stamp(r.at))} · ${escapeHtml(r.port || 'USB port')} · ${escapeHtml(r.watts)} W</span>
-            <span>${r.volts == null ? 'V —' : `${escapeHtml(r.volts)} V`} · ${r.amps == null ? 'A —' : `${escapeHtml(r.amps)} A`} ·
+            <span>${escapeHtml(ps5Stamp(r.at))} Â· ${escapeHtml(r.port || 'USB port')} Â· ${escapeHtml(r.watts)} W</span>
+            <span>${r.volts == null ? 'V â€”' : `${escapeHtml(r.volts)} V`} Â· ${r.amps == null ? 'A â€”' : `${escapeHtml(r.amps)} A`} Â·
               <strong style="color:${v && v.good ? '#4ade80' : '#f87171'}">${ps5VerdictText(v)}</strong>
-              ${v && v.reasons.length ? ` · ${escapeHtml(v.reasons.join('; '))}` : ''}
-              ${r.note ? ` · ${escapeHtml(r.note)}` : ''}</span>
+              ${v && v.reasons.length ? ` Â· ${escapeHtml(v.reasons.join('; '))}` : ''}
+              ${r.note ? ` Â· ${escapeHtml(r.note)}` : ''}</span>
           </div>`;
         }).join('');
       }
@@ -2483,7 +2499,7 @@ function renderConsoleCheck(id) {
   const eventsEl = consoleEl(id, 'pair-events');
   if (eventsEl) {
     eventsEl.innerHTML = events.length
-      ? events.map(ev => `<div>${escapeHtml(ps5Stamp(ev.at))} — controller left PC: ${escapeHtml(ev.gone.join(', '))}</div>`).join('')
+      ? events.map(ev => `<div>${escapeHtml(ps5Stamp(ev.at))} â€” controller left PC: ${escapeHtml(ev.gone.join(', '))}</div>`).join('')
       : 'No events recorded.';
   }
   if (!consoleWatchers[id]) {
@@ -2499,9 +2515,9 @@ function renderConsoleCheck(id) {
     if (!v.good) badCount += 1;
     consoleSet(consoleEl(id, 'ping-out'),
       `${ps5VerdictText(v)}: ${ping.host}: ${ping.reachable ? 'reachable' : 'unreachable'}` +
-      ` · loss ${ping.lossPercent == null ? '—' : ping.lossPercent + '%'}` +
-      ` · avg ${ping.avgMs == null ? '—' : ping.avgMs + ' ms'}` +
-      ` · ${v.reasons.join('; ')}`,
+      ` Â· loss ${ping.lossPercent == null ? 'â€”' : ping.lossPercent + '%'}` +
+      ` Â· avg ${ping.avgMs == null ? 'â€”' : ping.avgMs + ' ms'}` +
+      ` Â· ${v.reasons.join('; ')}`,
       v.good ? 'ok' : 'warn');
     parts.push('ping');
   }
@@ -2515,20 +2531,20 @@ function renderConsoleCheck(id) {
     const min = temps.length ? Math.min(...temps) : null;
     const max = temps.length ? Math.max(...temps) : null;
     consoleSet(consoleEl(id, 'thermal-summary'),
-      `${readings.length} reading(s) · temp ${min ?? '—'}–${max ?? '—'} °C` +
-      ` · max fan ${rpms.length ? Math.max(...rpms) : '—'} RPM` +
-      ` · ${bad ? `${bad} BAD` : 'all GOOD'}`,
+      `${readings.length} reading(s) Â· temp ${min ?? 'â€”'}â€“${max ?? 'â€”'} Â°C` +
+      ` Â· max fan ${rpms.length ? Math.max(...rpms) : 'â€”'} RPM` +
+      ` Â· ${bad ? `${bad} BAD` : 'all GOOD'}`,
       bad ? 'warn' : 'ok');
     const list = consoleEl(id, 'thermal-list');
     if (list) {
       list.innerHTML = readings.map(r => {
         const v = r.verdict || ps5ThermalVerdict(r, c);
         return `<div class="ps5-temp-row">
-          <span>${escapeHtml(ps5Stamp(r.at))} · ${escapeHtml(r.zone)} · ${escapeHtml(r.tempC)} °C</span>
-          <span>${r.rpm == null ? 'fan —' : `fan ${escapeHtml(r.rpm)} RPM`} ·
+          <span>${escapeHtml(ps5Stamp(r.at))} Â· ${escapeHtml(r.zone)} Â· ${escapeHtml(r.tempC)} Â°C</span>
+          <span>${r.rpm == null ? 'fan â€”' : `fan ${escapeHtml(r.rpm)} RPM`} Â·
             <strong style="color:${v.good ? '#4ade80' : '#f87171'}">${ps5VerdictText(v)}</strong>
-            ${v.reasons.length ? ` · ${escapeHtml(v.reasons.join('; '))}` : ''}
-            ${r.note ? ` · ${escapeHtml(r.note)}` : ''}</span>
+            ${v.reasons.length ? ` Â· ${escapeHtml(v.reasons.join('; '))}` : ''}
+            ${r.note ? ` Â· ${escapeHtml(r.note)}` : ''}</span>
         </div>`;
       }).join('');
     }
@@ -2542,7 +2558,7 @@ function renderConsoleCheck(id) {
   if (badCount) parts.push(`${badCount} BAD measurement(s)`);
   const badge = consoleEl(id, 'badge');
   if (badge) {
-    badge.textContent = parts.length ? parts.join(' · ') : 'No readings yet';
+    badge.textContent = parts.length ? parts.join(' Â· ') : 'No readings yet';
     badge.className = badCount ? 'warn' : parts.length ? '' : 'muted';
   }
 }
@@ -2642,7 +2658,7 @@ async function consolePollPairWatch(id) {
       return;
     }
     consoleSet(consoleEl(id, 'pair-status'),
-      `Watching… ${names.length} controller(s) still on PC · ${Math.ceil((watcher.until - Date.now()) / 1000)}s left`);
+      `Watchingâ€¦ ${names.length} controller(s) still on PC Â· ${Math.ceil((watcher.until - Date.now()) / 1000)}s left`);
   } catch (e) {
     consoleSet(consoleEl(id, 'pair-status'), `Watch error: ${e.message}`, 'warn');
   }
@@ -2720,7 +2736,7 @@ function consoleAddThermal(id) {
   const tempEl = consoleEl(id, 'temp');
   const tempC = Number.parseFloat(tempEl ? tempEl.value : '');
   if (!Number.isFinite(tempC)) {
-    consoleSet(consoleEl(id, 'thermal-summary'), 'Enter a temperature in °C.', 'warn');
+    consoleSet(consoleEl(id, 'thermal-summary'), 'Enter a temperature in Â°C.', 'warn');
     return;
   }
   const rpmEl = consoleEl(id, 'rpm');
@@ -2750,7 +2766,7 @@ function consoleAddThermal(id) {
   });
   setConsoleStep(id, 'thermal', allGood ? 'pass' : 'fail', `${CONSOLE_CHECK_META[id].title} thermal readings`);
   renderConsoleCheck(id);
-  addMarker(`${CONSOLE_CHECK_META[id].title}: thermal ${zoneEl ? zoneEl.value : 'Other'} ${tempC}°C ${allGood ? 'GOOD' : `BAD (${verdict.reasons.join('; ')})`}`);
+  addMarker(`${CONSOLE_CHECK_META[id].title}: thermal ${zoneEl ? zoneEl.value : 'Other'} ${tempC}Â°C ${allGood ? 'GOOD' : `BAD (${verdict.reasons.join('; ')})`}`);
 }
 
 function consoleClearThermal(id) {
@@ -2817,7 +2833,7 @@ function consolePanelHtml(id, meta) {
   const powerBlock = meta.powerMeter
     ? `<div class="ps5-block">
         <div class="panel-head"><h3>Charge power log (USB meter readings)</h3></div>
-        <p class="muted">Enter watt readings from your USB-C power meter. Optional volts and amps are recorded for traceability; if watts is blank, Pawd calculates watts from volts × amps.</p>
+        <p class="muted">Enter watt readings from your USB-C power meter. Optional volts and amps are recorded for traceability; if watts is blank, Pawd calculates watts from volts Ã— amps.</p>
         <div class="ps5-controls">
           <label>Console port <select data-role="power-port">${ports}</select></label>
           <label>Watts <input type="number" data-role="watts" min="0" max="100" step="0.1" placeholder="e.g. 15.2" /></label>
@@ -2899,7 +2915,7 @@ function consolePanelHtml(id, meta) {
       <p class="muted">Enter readings taken with your own thermometer, thermal camera, or fan tachometer. Each value is labelled GOOD or BAD against the limits below.</p>
       <div class="ps5-controls">
         <label>Zone <select data-role="zone">${zones}</select></label>
-        <label>Temp °C <input type="number" data-role="temp" min="0" max="150" step="0.1" placeholder="e.g. 45" /></label>
+        <label>Temp Â°C <input type="number" data-role="temp" min="0" max="150" step="0.1" placeholder="e.g. 45" /></label>
         <label>Fan RPM <input type="number" data-role="rpm" min="0" max="20000" step="1" placeholder="optional" /></label>
         <label>Note <input type="text" data-role="note" placeholder="idle / gaming / docked" /></label>
         <button type="button" data-action="thermal-add" data-role="thermal-add">Add reading</button>
@@ -2911,12 +2927,12 @@ function consolePanelHtml(id, meta) {
     ${powerBlock}
     <div class="ps5-block">
       <div class="panel-head">
-        <h3>Good vs bad — pass criteria</h3>
+        <h3>Good vs bad â€” pass criteria</h3>
         <span data-role="criteria-badge" class="muted">Defaults</span>
       </div>
       <p class="muted">Every measurement is labelled GOOD or BAD against these editable limits, with the reason shown. Defaults are starting points, not official Nintendo specifications. Set a watt limit to 0 to disable it.</p>
       <div class="ps5-controls">
-        <label>Max temp °C <input type="number" data-role="max-temp" min="0" max="150" step="1" value="75" /></label>
+        <label>Max temp Â°C <input type="number" data-role="max-temp" min="0" max="150" step="1" value="75" /></label>
         <label>Min fan RPM <input type="number" data-role="min-rpm" min="0" max="20000" step="1" value="0" /></label>
         <label>Max ping ms <input type="number" data-role="max-ping" min="0" max="5000" step="1" value="100" /></label>
         <label>Max loss % <input type="number" data-role="max-loss" min="0" max="100" step="1" value="0" /></label>
@@ -3109,7 +3125,7 @@ async function startRecording() {
   recIndicator.classList.add('on');
   addMarker(`Recording started (${mode})`);
   recordTimer = setInterval(() => {
-    recordStatusEl.textContent = `Recording ${formatDuration(Date.now() - recordStartAt)} · ${recordMarkers.length} markers`;
+    recordStatusEl.textContent = `Recording ${formatDuration(Date.now() - recordStartAt)} Â· ${recordMarkers.length} markers`;
   }, 250);
   recordStatusEl.textContent = `Recording ${mode === 'camera' ? 'webcam' : 'screen/window'}...`;
 }
@@ -3204,7 +3220,7 @@ function renderRecordings(data) {
     div.innerHTML = `
       <div class="recording-head">
         <strong>${escapeHtml(item.name)}</strong>
-        <span class="muted">${escapeHtml(date)} · ${formatBytes(item.size)} · ${escapeHtml(meta.tab || 'session')} · ${markers} markers</span>
+        <span class="muted">${escapeHtml(date)} Â· ${formatBytes(item.size)} Â· ${escapeHtml(meta.tab || 'session')} Â· ${markers} markers</span>
         <button class="secondary" data-delete="${escapeHtml(item.name)}">Delete</button>
       </div>
       <video controls preload="none" src="/api/recordings/file?name=${encodeURIComponent(item.name)}"></video>`;
@@ -3246,7 +3262,7 @@ const reportsListEl = document.getElementById('reportsList');
 const generateReportBtn = document.getElementById('generateReportBtn');
 const downloadReportBtn = document.getElementById('downloadReportBtn');
 
-const REPORT_BADGE = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP', not_tested: '—' };
+const REPORT_BADGE = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP', not_tested: 'â€”' };
 
 async function collectReportData() {
   const asJson = (path, fallback) =>
@@ -3360,11 +3376,11 @@ async function collectReportData() {
 
 function reportStatusBadge(status) {
   const cls = status === 'pass' ? 'pass' : status === 'fail' ? 'fail' : status === 'skip' ? 'skip' : 'nt';
-  return `<span class="rpt-badge ${cls}">${REPORT_BADGE[status] || '—'}</span>`;
+  return `<span class="rpt-badge ${cls}">${REPORT_BADGE[status] || 'â€”'}</span>`;
 }
 
 function reportDeviceRow(label, value) {
-  return `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value == null || value === '' ? '—' : value)}</td></tr>`;
+  return `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value == null || value === '' ? 'â€”' : value)}</td></tr>`;
 }
 
 function buildConsoleReportHtml(id, state, title) {
@@ -3375,17 +3391,17 @@ function buildConsoleReportHtml(id, state, title) {
   const criteria = state.criteria || {};
   const verdictText = v => v && v.good ? 'GOOD' : v ? 'BAD' : 'UNKNOWN';
   const powerLimit = criteria.maxWatts > 0
-    ? ` · charge power ≤ ${criteria.maxWatts} W` : criteria.minWatts > 0
-      ? ` · charge power ≥ ${criteria.minWatts} W` : '';
+    ? ` Â· charge power â‰¤ ${criteria.maxWatts} W` : criteria.minWatts > 0
+      ? ` Â· charge power â‰¥ ${criteria.minWatts} W` : '';
   const rows = [reportDeviceRow('Pass criteria',
-    `GOOD when temp ≤ ${criteria.maxTemp ?? '—'} °C` +
-    `${criteria.minRpm ? ` and fan ≥ ${criteria.minRpm} RPM` : ' (no fan minimum)'}` +
-    ` · ping ≤ ${criteria.maxPingMs ?? '—'} ms · loss ≤ ${criteria.maxLoss ?? '—'}%` +
-    ` · charge gain ≥ +${criteria.minGain ?? '—'}%` + powerLimit)];
+    `GOOD when temp â‰¤ ${criteria.maxTemp ?? 'â€”'} Â°C` +
+    `${criteria.minRpm ? ` and fan â‰¥ ${criteria.minRpm} RPM` : ' (no fan minimum)'}` +
+    ` Â· ping â‰¤ ${criteria.maxPingMs ?? 'â€”'} ms Â· loss â‰¤ ${criteria.maxLoss ?? 'â€”'}%` +
+    ` Â· charge gain â‰¥ +${criteria.minGain ?? 'â€”'}%` + powerLimit)];
   if (state.charge && state.charge.before) {
     rows.push(reportDeviceRow('Battery before',
       `${state.charge.before.percent}% (${state.charge.before.precision || 'unknown'}), ${new Date(state.charge.before.at).toLocaleString()}`));
-    rows.push(reportDeviceRow('Console port', state.charge.result ? state.charge.result.port : '—'));
+    rows.push(reportDeviceRow('Console port', state.charge.result ? state.charge.result.port : 'â€”'));
   }
   if (state.charge && state.charge.result) {
     const r = state.charge.result;
@@ -3393,19 +3409,19 @@ function buildConsoleReportHtml(id, state, title) {
     rows.push(reportDeviceRow('Battery after', `${r.after.percent}% (${r.after.precision || 'unknown'})`));
     rows.push(reportDeviceRow('Charge gain',
       `${r.delta >= 0 ? '+' : ''}${r.delta}% in ${(r.elapsedMs / 60000).toFixed(1)} min` +
-      ` (${r.rate == null ? '—' : r.rate.toFixed(1)} %/min) — ${verdictText(v)} (${v.reasons.join('; ')})`));
+      ` (${r.rate == null ? 'â€”' : r.rate.toFixed(1)} %/min) â€” ${verdictText(v)} (${v.reasons.join('; ')})`));
   }
   if (state.ping) {
     const v = state.ping.verdict || ps5PingVerdict(state.ping, criteria);
     rows.push(reportDeviceRow('LAN ping',
       `${state.ping.host}: ${state.ping.reachable ? 'reachable' : 'unreachable'}` +
-      `, loss ${state.ping.lossPercent == null ? '—' : state.ping.lossPercent + '%'}` +
-      `, avg ${state.ping.avgMs == null ? '—' : state.ping.avgMs + ' ms'}` +
-      ` — ${verdictText(v)} (${v ? v.reasons.join('; ') : 'no verdict'})`));
+      `, loss ${state.ping.lossPercent == null ? 'â€”' : state.ping.lossPercent + '%'}` +
+      `, avg ${state.ping.avgMs == null ? 'â€”' : state.ping.avgMs + ' ms'}` +
+      ` â€” ${verdictText(v)} (${v ? v.reasons.join('; ') : 'no verdict'})`));
   }
   if (events.length) {
     rows.push(reportDeviceRow('Pairing handoff', events.map(ev =>
-      `${new Date(ev.at).toLocaleTimeString()} — ${ev.gone.join(', ')}`).join('; ')));
+      `${new Date(ev.at).toLocaleTimeString()} â€” ${ev.gone.join(', ')}`).join('; ')));
   }
   const thermalRows = readings.map(r => {
     const v = r.verdict || ps5ThermalVerdict(r, criteria);
@@ -3413,8 +3429,8 @@ function buildConsoleReportHtml(id, state, title) {
     return `<tr>
       <td>${escapeHtml(new Date(r.at).toLocaleString())}</td>
       <td>${escapeHtml(r.zone)}</td>
-      <td>${escapeHtml(r.tempC)} °C (limit ${escapeHtml(used.maxTemp ?? r.limit)})</td>
-      <td>${r.rpm == null ? '—' : `${escapeHtml(r.rpm)} RPM (min ${escapeHtml(used.minRpm ?? r.minRpm ?? 0)})`}</td>
+      <td>${escapeHtml(r.tempC)} Â°C (limit ${escapeHtml(used.maxTemp ?? r.limit)})</td>
+      <td>${r.rpm == null ? 'â€”' : `${escapeHtml(r.rpm)} RPM (min ${escapeHtml(used.minRpm ?? r.minRpm ?? 0)})`}</td>
       <td>${escapeHtml(r.note || '')}</td>
       <td>${escapeHtml(v.reasons.join('; ') || 'within limits')}</td>
       <td>${verdictText(v)}</td>
@@ -3430,8 +3446,8 @@ function buildConsoleReportHtml(id, state, title) {
       <td>${escapeHtml(new Date(r.at).toLocaleString())}</td>
       <td>${escapeHtml(r.port || 'USB port')}</td>
       <td>${escapeHtml(r.watts)} W</td>
-      <td>${r.volts == null ? '—' : `${escapeHtml(r.volts)} V`}</td>
-      <td>${r.amps == null ? '—' : `${escapeHtml(r.amps)} A`}</td>
+      <td>${r.volts == null ? 'â€”' : `${escapeHtml(r.volts)} V`}</td>
+      <td>${r.amps == null ? 'â€”' : `${escapeHtml(r.amps)} A`}</td>
       <td>${escapeHtml(r.note || '')}</td>
       <td>${escapeHtml(v ? v.reasons.join('; ') : 'no reading')}</td>
       <td>${verdictText(v)}</td>
@@ -3499,12 +3515,12 @@ function buildReportHtml(data) {
   const obsButtons = obs.buttons.length ? obs.buttons.map(b => `<span class="rpt-chip">${escapeHtml(b)}</span>`).join('') : '<span class="rpt-muted">none</span>';
   const obsHtml = `
     <p><strong>Controller inputs observed:</strong> ${obsButtons}</p>
-    <p><strong>Analog sticks:</strong> ${obs.stickMove ? 'movement detected' : 'not detected'} &nbsp;·&nbsp;
+    <p><strong>Analog sticks:</strong> ${obs.stickMove ? 'movement detected' : 'not detected'} &nbsp;Â·&nbsp;
        <strong>Triggers:</strong> ${obs.triggerMove ? 'movement detected' : 'not detected'}</p>
     <p><strong>Live input sources available:</strong> ${(d.inputSources.length ? d.inputSources : ['none']).map(escapeHtml).join(', ')}
-       ${d.demoMode ? ' &nbsp;·&nbsp; demo mode ON' : ''}</p>
+       ${d.demoMode ? ' &nbsp;Â·&nbsp; demo mode ON' : ''}</p>
     <p><strong>XInput players:</strong> ${d.xinputIndices.length ? d.xinputIndices.map(i => `P${i + 1}`).join(', ') : 'none'}
-       &nbsp;·&nbsp; <strong>DirectInput devices:</strong> ${d.dinputDevices.length ? escapeHtml(d.dinputDevices.map(x => x.name).join(', ')) : 'none'}</p>
+       &nbsp;Â·&nbsp; <strong>DirectInput devices:</strong> ${d.dinputDevices.length ? escapeHtml(d.dinputDevices.map(x => x.name).join(', ')) : 'none'}</p>
     <p><strong>Active test category:</strong> ${escapeHtml(obs.activeCategory)}</p>`;
 
   const batteryData = data.battery;
@@ -3512,16 +3528,16 @@ function buildReportHtml(data) {
   if (batteryData) {
     const result = batteryData.result;
     const summary = result
-      ? `<p><strong>Result:</strong> ${escapeHtml((result.status || 'unknown').toUpperCase())} — ${escapeHtml(result.reason || '')}
-           ${result.startPercent != null && result.endPercent != null ? ` (${result.startPercent}% → ${result.endPercent}%)` : ''}
-           ${result.estimatedRuntimeMinutes != null ? ` · estimated runtime ${result.estimatedRuntimeMinutes} min` : ''}</p>`
+      ? `<p><strong>Result:</strong> ${escapeHtml((result.status || 'unknown').toUpperCase())} â€” ${escapeHtml(result.reason || '')}
+           ${result.startPercent != null && result.endPercent != null ? ` (${result.startPercent}% â†’ ${result.endPercent}%)` : ''}
+           ${result.estimatedRuntimeMinutes != null ? ` Â· estimated runtime ${result.estimatedRuntimeMinutes} min` : ''}</p>`
       : '<p class="rpt-muted">Test was still running when the report was generated.</p>';
     const rows = (batteryData.samples || []).map(s => `<tr>
         <td>${escapeHtml(new Date(s.at * 1000).toLocaleString())}</td>
-        <td>${escapeHtml(s.percent == null ? '—' : s.percent + '%')}</td>
-        <td>${escapeHtml(s.charging === true ? 'charging' : s.charging === false ? 'discharging' : '—')}</td>
-        <td>${escapeHtml(s.device || s.source || '—')}</td>
-        <td>${escapeHtml(s.precision || '—')}</td>
+        <td>${escapeHtml(s.percent == null ? 'â€”' : s.percent + '%')}</td>
+        <td>${escapeHtml(s.charging === true ? 'charging' : s.charging === false ? 'discharging' : 'â€”')}</td>
+        <td>${escapeHtml(s.device || s.source || 'â€”')}</td>
+        <td>${escapeHtml(s.precision || 'â€”')}</td>
       </tr>`).join('');
     batteryHtml = summary + (rows
       ? `<table><thead><tr><th>Time</th><th>Level</th><th>State</th><th>Source</th><th>Precision</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -3537,15 +3553,15 @@ function buildReportHtml(data) {
   if (ps5.charge || ps5.ping || handoffEvents.length || thermalReadings.length || Object.keys(criteria).length) {
     const rows = [];
     rows.push(reportDeviceRow('Pass criteria',
-      `GOOD when temp ≤ ${criteria.maxTemp ?? '—'} °C` +
-      `${criteria.minRpm ? ` and fan ≥ ${criteria.minRpm} RPM` : ' (no fan minimum)'}` +
-      ` · ping ≤ ${criteria.maxPingMs ?? '—'} ms · loss ≤ ${criteria.maxLoss ?? '—'}%` +
-      ` · charge gain ≥ +${criteria.minGain ?? '—'}%`));
+      `GOOD when temp â‰¤ ${criteria.maxTemp ?? 'â€”'} Â°C` +
+      `${criteria.minRpm ? ` and fan â‰¥ ${criteria.minRpm} RPM` : ' (no fan minimum)'}` +
+      ` Â· ping â‰¤ ${criteria.maxPingMs ?? 'â€”'} ms Â· loss â‰¤ ${criteria.maxLoss ?? 'â€”'}%` +
+      ` Â· charge gain â‰¥ +${criteria.minGain ?? 'â€”'}%`));
     const charge = ps5.charge;
     if (charge && charge.before) {
       rows.push(reportDeviceRow('Battery before',
         `${charge.before.percent}% (${charge.before.precision || 'unknown'}), ${new Date(charge.before.at).toLocaleString()}`));
-      rows.push(reportDeviceRow('Console port', charge.result ? charge.result.port : '—'));
+      rows.push(reportDeviceRow('Console port', charge.result ? charge.result.port : 'â€”'));
     }
     if (charge && charge.result) {
       const r = charge.result;
@@ -3553,19 +3569,19 @@ function buildReportHtml(data) {
       rows.push(reportDeviceRow('Battery after', `${r.after.percent}% (${r.after.precision || 'unknown'})`));
       rows.push(reportDeviceRow('Charge gain',
         `${r.delta >= 0 ? '+' : ''}${r.delta}% in ${(r.elapsedMs / 60000).toFixed(1)} min` +
-        ` (${r.rate == null ? '—' : r.rate.toFixed(1)} %/min) — ${verdictText(v)} (${v.reasons.join('; ')})`));
+        ` (${r.rate == null ? 'â€”' : r.rate.toFixed(1)} %/min) â€” ${verdictText(v)} (${v.reasons.join('; ')})`));
     }
     if (ps5.ping) {
       const v = ps5.ping.verdict || ps5PingVerdict(ps5.ping, criteria);
       rows.push(reportDeviceRow('LAN ping',
         `${ps5.ping.host}: ${ps5.ping.reachable ? 'reachable' : 'unreachable'}` +
-        `, loss ${ps5.ping.lossPercent == null ? '—' : ps5.ping.lossPercent + '%'}` +
-        `, avg ${ps5.ping.avgMs == null ? '—' : ps5.ping.avgMs + ' ms'}` +
-        ` — ${verdictText(v)} (${v ? v.reasons.join('; ') : 'no verdict'})`));
+        `, loss ${ps5.ping.lossPercent == null ? 'â€”' : ps5.ping.lossPercent + '%'}` +
+        `, avg ${ps5.ping.avgMs == null ? 'â€”' : ps5.ping.avgMs + ' ms'}` +
+        ` â€” ${verdictText(v)} (${v ? v.reasons.join('; ') : 'no verdict'})`));
     }
     if (handoffEvents.length) {
       rows.push(reportDeviceRow('Pairing handoff', handoffEvents.map(ev =>
-        `${new Date(ev.at).toLocaleTimeString()} — ${ev.gone.join(', ')}`).join('; ')));
+        `${new Date(ev.at).toLocaleTimeString()} â€” ${ev.gone.join(', ')}`).join('; ')));
     }
     const thermalRows = thermalReadings.map(r => {
       const v = r.verdict || ps5ThermalVerdict(r, criteria);
@@ -3573,8 +3589,8 @@ function buildReportHtml(data) {
       return `<tr>
         <td>${escapeHtml(new Date(r.at).toLocaleString())}</td>
         <td>${escapeHtml(r.zone)}</td>
-        <td>${escapeHtml(r.tempC)} °C (limit ${escapeHtml(used.maxTemp ?? r.limit)})</td>
-        <td>${r.rpm == null ? '—' : `${escapeHtml(r.rpm)} RPM (min ${escapeHtml(used.minRpm ?? r.minRpm ?? 0)})`}</td>
+        <td>${escapeHtml(r.tempC)} Â°C (limit ${escapeHtml(used.maxTemp ?? r.limit)})</td>
+        <td>${r.rpm == null ? 'â€”' : `${escapeHtml(r.rpm)} RPM (min ${escapeHtml(used.minRpm ?? r.minRpm ?? 0)})`}</td>
         <td>${escapeHtml(r.note || '')}</td>
         <td>${escapeHtml(v.reasons.join('; ') || 'within limits')}</td>
         <td>${verdictText(v)}</td>
@@ -3596,12 +3612,12 @@ function buildReportHtml(data) {
 
   const recordRows = data.recordings.length
     ? data.recordings.map(r => {
-        const secs = r.durationMs ? `${Math.round(r.durationMs / 1000)}s` : '—';
+        const secs = r.durationMs ? `${Math.round(r.durationMs / 1000)}s` : 'â€”';
         const date = new Date(r.created * 1000).toLocaleString();
         return `<tr>
           <td><a href="${origin}/api/recordings/file?name=${encodeURIComponent(r.name)}">${escapeHtml(r.name)}</a></td>
           <td>${escapeHtml(date)}</td>
-          <td>${escapeHtml(r.tab || '—')}</td>
+          <td>${escapeHtml(r.tab || 'â€”')}</td>
           <td>${escapeHtml(secs)}</td>
           <td>${r.markers}</td>
         </tr>`;
@@ -3613,7 +3629,7 @@ function buildReportHtml(data) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pawd Test Report — ${escapeHtml(data.session.tester || gen)}</title>
+<title>Pawd Test Report â€” ${escapeHtml(data.session.tester || gen)}</title>
 <style>
   :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --pass:#15803d; --fail:#b91c1c; --skip:#a16207; }
   * { box-sizing:border-box; }
@@ -3658,9 +3674,9 @@ function buildReportHtml(data) {
 </style></head><body>
   <div class="rpt-head">
     <div>
-      <div class="rpt-brand">Pawd · Device Test Report</div>
+      <div class="rpt-brand">Pawd Â· Device Test Report</div>
       <h1>Device Test Session</h1>
-      <div class="rpt-sub">Generated ${escapeHtml(gen)} · Started ${escapeHtml(start)} · Duration ${duration}${data.session.tester ? ` · Tester ${escapeHtml(data.session.tester)}` : ''} · Pawd ${escapeHtml(data.version || appVersion)}</div>
+      <div class="rpt-sub">Generated ${escapeHtml(gen)} Â· Started ${escapeHtml(start)} Â· Duration ${duration}${data.session.tester ? ` Â· Tester ${escapeHtml(data.session.tester)}` : ''} Â· Pawd ${escapeHtml(data.version || appVersion)}</div>
     </div>
     <div class="rpt-overall ${overallCls}">${s.overall}</div>
   </div>
@@ -3700,7 +3716,7 @@ function buildReportHtml(data) {
   <h2>Recordings</h2>
   <table><thead><tr><th>File</th><th>Date</th><th>Category</th><th>Duration</th><th>Markers</th></tr></thead><tbody>${recordRows}</tbody></table>
 
-  <footer>Pawd local device test app · Report generated ${escapeHtml(gen)} · Recording links require the Pawd server to be running.</footer>
+  <footer>Pawd local device test app Â· Report generated ${escapeHtml(gen)} Â· Recording links require the Pawd server to be running.</footer>
   <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
 </body></html>`;
 }
@@ -3759,7 +3775,7 @@ function renderReports(data) {
     div.innerHTML = `
       <div class="recording-head">
         <strong>${escapeHtml(item.name)}</strong>
-        <span class="muted">${escapeHtml(date)} · ${formatBytes(item.size)} · ${s.pass || 0} pass / ${s.fail || 0} fail / ${s.skip || 0} skip · ${escapeHtml(s.overall || '—')}</span>
+        <span class="muted">${escapeHtml(date)} Â· ${formatBytes(item.size)} Â· ${s.pass || 0} pass / ${s.fail || 0} fail / ${s.skip || 0} skip Â· ${escapeHtml(s.overall || 'â€”')}</span>
         <button class="secondary" data-view="${escapeHtml(item.name)}">View</button>
         <button class="secondary" data-download="${escapeHtml(item.name)}">Download</button>
         <button class="secondary" data-delete="${escapeHtml(item.name)}">Delete</button>
@@ -3812,6 +3828,7 @@ async function deleteReport(name) {
 
 refreshBtn.addEventListener('click', loadDevices);
 installAdbBtn.addEventListener('click', installAdb);
+installFlutterBtn.addEventListener('click', installFlutter);
 launchPhoneBtn.addEventListener('click', () => startPhoneApp(true));
 stopPhoneBtn.addEventListener('click', stopPhoneApp);
 autoLaunchToggle.addEventListener('change', async () => {
@@ -3960,3 +3977,4 @@ loadReports();
 // Device lists are cached server-side and change rarely; poll gently.
 setInterval(pollPhone, 15000);
 setInterval(pollControllers, 15000);
+

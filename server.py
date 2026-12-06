@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import json
 import os
 import re
@@ -56,8 +56,11 @@ TOOLS_DIR = RUNTIME_DIR / "tools"
 PLATFORM_TOOLS_DIR = TOOLS_DIR / "platform-tools"
 LOCAL_ADB = PLATFORM_TOOLS_DIR / ("adb.exe" if os.name == "nt" else "adb")
 ADB_ZIP_URL = "https://dl.google.com/android/repository/platform-tools-latest-windows.zip"
+FLUTTER_DIR = TOOLS_DIR / "flutter"
+LOCAL_FLUTTER = FLUTTER_DIR / "bin" / ("flutter.bat" if os.name == "nt" else "flutter")
+FLUTTER_RELEASES_URL = "https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json"
 
-APP_VERSION = "001.002.001.2026"  # Major.Minor.Sub.Year
+APP_VERSION = "001.002.002.2026"  # Major.Minor.Sub.Year
 PHONE_PACKAGE = "com.pawd.selftest"
 PHONE_ACTIVITY = f"{PHONE_PACKAGE}/.MainActivity"
 PHONE_APK = STATIC_DIR / "pawd-selftest.apk"
@@ -591,6 +594,73 @@ def install_adb() -> dict:
         return {"ok": False, "error": str(e), "url": ADB_ZIP_URL}
 
 
+def _flutter_release() -> dict:
+    from urllib.request import Request, urlopen
+    req = Request(FLUTTER_RELEASES_URL, headers={"User-Agent": "Pawd-setup"})
+    with urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    base = str(data.get("base_url") or "").rstrip("/")
+    releases = data.get("releases") or []
+    stable = next((r for r in releases if r.get("channel") == "stable" and r.get("archive")), None)
+    if not stable:
+        raise RuntimeError("No stable Flutter release was found")
+    archive = str(stable["archive"]).lstrip("/")
+    url = f"{base}/{archive}" if base else archive
+    return {
+        "version": stable.get("version"),
+        "url": url,
+        "sha256": stable.get("sha256"),
+        "archive": archive,
+    }
+
+
+def flutter_status() -> dict:
+    path = shutil.which("flutter")
+    local = str(LOCAL_FLUTTER) if LOCAL_FLUTTER.exists() else None
+    return {
+        "available": bool(path or local),
+        "path": path or local,
+        "localPath": str(LOCAL_FLUTTER),
+        "localInstalled": bool(local),
+        "toolsDir": str(TOOLS_DIR),
+    }
+
+
+def install_flutter() -> dict:
+    if os.name != "nt":
+        return {"ok": False, "error": "Automatic Flutter install is currently implemented for Windows only. Install Flutter manually for your OS."}
+    if LOCAL_FLUTTER.exists():
+        return {"ok": True, "message": "Flutter SDK already installed locally.", "path": str(LOCAL_FLUTTER), "alreadyInstalled": True, **flutter_status()}
+    TOOLS_DIR.mkdir(parents=True, exist_ok=True)
+    release = _flutter_release()
+    zip_path = TOOLS_DIR / Path(release["archive"]).name
+    try:
+        urlretrieve(release["url"], zip_path)
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extractall(TOOLS_DIR)
+        try:
+            zip_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+        if not LOCAL_FLUTTER.exists():
+            return {"ok": False, "error": f"Download/extract completed but Flutter was not found at {LOCAL_FLUTTER}", "release": release}
+        return {
+            "ok": True,
+            "message": f"Flutter SDK {release.get('version') or ''} installed locally.".strip(),
+            "path": str(LOCAL_FLUTTER),
+            "alreadyInstalled": False,
+            "release": release,
+            **flutter_status(),
+        }
+    except Exception as e:
+        try:
+            if zip_path.exists():
+                zip_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return {"ok": False, "error": str(e), "releaseUrl": FLUTTER_RELEASES_URL}
+
+
 def collect_devices() -> dict:
     devices = get_pnp_devices()
     enriched = []
@@ -1011,6 +1081,12 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json(500, {"error": str(e)})
             return
+        if parsed.path == "/api/flutter/status":
+            try:
+                self._send_json(200, flutter_status())
+            except Exception as e:
+                self._send_json(500, {"ok": False, "error": str(e)})
+            return
         if parsed.path == "/api/phone/auto":
             self._send_json(200, {
                 "enabled": STATE["auto_launch"],
@@ -1306,6 +1382,18 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json(500, {"ok": False, "error": str(e)})
             return
+        if parsed.path == "/api/adb/install":
+            try:
+                self._send_json(200, install_adb())
+            except Exception as e:
+                self._send_json(500, {"ok": False, "error": str(e)})
+            return
+        if parsed.path == "/api/flutter/install":
+            try:
+                self._send_json(200, install_flutter())
+            except Exception as e:
+                self._send_json(500, {"ok": False, "error": str(e)})
+            return
         if parsed.path == "/api/recordings/save":
             try:
                 query = parse_qs(parsed.query)
@@ -1477,3 +1565,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

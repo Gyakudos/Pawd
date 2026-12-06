@@ -1,6 +1,6 @@
-# Pawd — PC Device Test App
+﻿# Pawd â€” PC Device Test App
 
-**Version:** `001.002.001.2026` (Major.Minor.Sub.Year) · **Repository:** https://github.com/Gyakudos/Pawd
+**Version:** `001.002.002.2026` (Major.Minor.Sub.Year) Â· **Repository:** https://github.com/Gyakudos/Pawd
 
 A local PC application for detecting plugged-in devices and running guided test walkthroughs.
 The current release covers **Android phones** (with a companion on-phone self-test app installed over ADB)
@@ -8,12 +8,13 @@ and **game controllers / joysticks**, plus built-in session recording and sharea
 
 ## Features
 
-- Enumerates present Plug and Play / USB-related devices on Windows through the in-process SetupAPI (`pnp.py`) — no per-request PowerShell processes. PowerShell is only a fallback if SetupAPI is unavailable.
+- Enumerates present Plug and Play / USB-related devices on Windows through the in-process SetupAPI (`pnp.py`) â€” no per-request PowerShell processes. PowerShell is only a fallback if SetupAPI is unavailable.
 - Highlights likely **Android** candidates and **game controller** candidates (Xbox, PlayStation, Nintendo, generic HID, wheels, flight sticks) based on device class/name/VID/PID.
 - Tabbed interface: **Android phone** walkthrough and **Game controllers** walkthrough, with step progress saved in the browser.
 - **Tri-state step results**: every walkthrough step can be marked **Pass**, **Fail**, or **Skip** (or left not tested), with progress and summary counts reflecting all states.
 - Shows ADB availability and connected ADB devices (PATH or local install).
 - **Install ADB (Platform Tools)** button to download/extract Android Platform Tools locally into `tools/platform-tools` (Windows).
+- **Install Flutter SDK** button to download/extract the latest stable Flutter SDK locally into `tools/flutter` (Windows).
 - Step-by-step **Android phone test walkthrough** with progress tracking, including:
   - Connection, USB mode, PC detection, trust/authorization
   - Optional ADB communication check
@@ -41,17 +42,32 @@ and **game controllers / joysticks**, plus built-in session recording and sharea
 - **Rumble / haptics test**: pulses left/right XInput motors with adjustable intensity and duration, plus presets (strong, light, left-only, right-only). Simulated in demo mode.
 - **Auto-completing walkthrough**: observing all face buttons + bumpers, stick movement, and trigger/D-pad input checks off the corresponding controller walkthrough steps and adds recording markers.
 - **Session recording** panel: records the Pawd window/tab or a webcam as WebM video using browser `MediaRecorder`, stores files next to the app in `recordings/`, and saves walkthrough step completions as timeline markers in a JSON sidecar.
-- **Test reports** panel: generates a self-contained HTML report with pass/fail/skip results, device details, observations, session notes, and links to recordings. Open a report and use the browser's **Print → Save as PDF** to export a PDF. Reports are stored next to the app in `reports/`.
+- **Test reports** panel: generates a self-contained HTML report with pass/fail/skip results, device details, observations, session notes, and links to recordings. Open a report and use the browser's **Print â†’ Save as PDF** to export a PDF. Reports are stored next to the app in `reports/`.
 
 ## Requirements
 
 - Windows PC
 - Python 3.11+ (uses standard library only)
-- **No browser required** — the native app embeds WebView2 (runtime is already present on Windows 11 and most Windows 10 installs). A Chromium-based default browser is only used as a fallback if the embedded webview cannot start.
+- **No browser required** â€” the native app embeds WebView2 (runtime is already present on Windows 11 and most Windows 10 installs). A Chromium-based default browser is only used as a fallback if the embedded webview cannot start.
 - Internet access for the in-app ADB installer (downloads from Google)
 
 Optional for deeper Android checks:
 - USB debugging enabled on the Android device (for ADB and the on-phone app)
+
+## Windows setup
+
+For a quick Windows install (installs Pawd, the bundled Android APK copy, ADB Platform Tools, and the latest stable Flutter SDK):
+
+`powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1
+`
+
+Options:
+- `-InstallDir <path>` (default: `%LOCALAPPDATA%\Pawd`)
+- `-SkipAdb` / `-SkipFlutter`
+- `-NoShortcut`
+
+You can also install ADB/Flutter from inside Pawd using the **Install ADB (Platform Tools)** and **Install Flutter SDK** buttons.
 
 ## Run
 
@@ -79,7 +95,7 @@ $env:PORT=9000; python desktop.py
 ```
 
 The native launcher hosts the UI in a single embedded WebView2 window (via the vendored
-`pywebview`/`pythonnet` packages in `vendor\`) — it does **not** depend on Opera, Chrome,
+`pywebview`/`pythonnet` packages in `vendor\`) â€” it does **not** depend on Opera, Chrome,
 or Edge being your default browser. Use the **Test app** and **Live controller** tabs at the top;
 the stick position gauges and drift check sit directly below the gamepad in the Live controller
 tab. Closing the Pawd window shuts the local server down.
@@ -133,8 +149,8 @@ A GIF encoder is not bundled; WebM is the native recording format.
 
 Open the **Game controllers** tab to see the live gamepad panel. Pawd supports two input sources:
 
-- **XInput** — Xbox pads and many generic "Xbox-compatible" gamepads.
-- **DirectInput** — non-XInput devices such as PlayStation/DualSense pads, Nintendo Switch pads,
+- **XInput** â€” Xbox pads and many generic "Xbox-compatible" gamepads.
+- **DirectInput** â€” non-XInput devices such as PlayStation/DualSense pads, Nintendo Switch pads,
   generic HID gamepads, wheels, flight sticks, and joysticks. Uses `dinput8.dll` on Windows.
 
 - **Player** selector chooses XInput slot 1-4 (or a DirectInput device index).
@@ -142,9 +158,9 @@ Open the **Game controllers** tab to see the live gamepad panel. Pawd supports t
 - **Demo mode** switch turns on a synthetic controller that cycles every button and continuously moves sticks/triggers. Use it to verify the UI and auto-completion without hardware.
 - The on-screen gamepad lights up for pressed buttons, moves the stick dots, fills trigger bars, and shows packet/battery info. The **Live input** label shows which source is active.
 - The DirectInput device list under the controller status shows each enumerated joystick with a **rescan** link. Devices are also re-enumerated automatically every 5 seconds, so unplug/replug works.
-- **Button mapping (DirectInput devices)** — expand this panel to remap any logical button to a raw button index (0-31), choose which raw axis feeds each stick/trigger, and invert axes. Click **Learn** and then press the physical control to capture it automatically. Mappings are saved per device GUID in `pawd-controller-maps.json`; **Reset to default** removes them. The live state also exposes `rawButtons` and `rawAllAxes` for troubleshooting.
+- **Button mapping (DirectInput devices)** â€” expand this panel to remap any logical button to a raw button index (0-31), choose which raw axis feeds each stick/trigger, and invert axes. Click **Learn** and then press the physical control to capture it automatically. Mappings are saved per device GUID in `pawd-controller-maps.json`; **Reset to default** removes them. The live state also exposes `rawButtons` and `rawAllAxes` for troubleshooting.
 - The **Observed inputs** line accumulates every input seen during the session; reaching full coverage checks off the walkthrough's buttons/sticks/triggers steps automatically.
-- **Rumble** pulses the motors via XInput; **Stop rumble** forces them off. Rumble is not available for DirectInput-only devices (force-feedback is not implemented) — switch to XInput or use demo mode to exercise it. In demo mode the pulse is reported as simulated.
+- **Rumble** pulses the motors via XInput; **Stop rumble** forces them off. Rumble is not available for DirectInput-only devices (force-feedback is not implemented) â€” switch to XInput or use demo mode to exercise it. In demo mode the pulse is reported as simulated.
 - **Battery test (LiPo controllers)** samples the battery over time in three modes: **Charge check** (level must rise), **Discharge check** (level must fall), and **Runtime benchmark** (level must fall, then estimates total runtime from the drop). Choose the same Player/Source as the live input panel, a duration in minutes, and a sample interval. The result and every sample are included in the generated report, and a passing result checks off the walkthrough's battery step.
 
 Live input is polled only while the Game controllers tab is open, at 200 ms intervals, so it does not
@@ -186,9 +202,9 @@ sample window to see a change.
 Pawd applies a DualSense default mapping by device name (USB or Bluetooth), so it survives changes
 to the DirectInput instance GUID:
 
-- Face buttons: □ → `x`, ✕ → `a`, ○ → `b`, △ → `y` (the on-screen PlayStation glyphs match the physical layout).
+- Face buttons: â–¡ â†’ `x`, âœ• â†’ `a`, â—‹ â†’ `b`, â–³ â†’ `y` (the on-screen PlayStation glyphs match the physical layout).
 - Shoulders `lb`/`rb`, Share/Options `back`/`start`, stick clicks `ls`/`rs`.
-- **PS** → `guide`, **touchpad click** → `touchpad`, **built-in mic button** → `mic`. All three are visible in both the Test app and Live controller views.
+- **PS** â†’ `guide`, **touchpad click** â†’ `touchpad`, **built-in mic button** â†’ `mic`. All three are visible in both the Test app and Live controller views.
 - Left stick `lX`/`lY` (Y inverted), right stick `lZ`/`lRz` (Y inverted), LT `lRx`, RT `lRy`.
 
 The stick gauges and 10-second drift check work from the raw axes, so they also cover the DualSense's
@@ -205,7 +221,7 @@ Pawd can read input. If Windows shows the controller as connected but no gamepad
 pairing and pair it again. The built-in MediaTek adapter on the test machine failed DualSense mutual
 authentication, so an experimental test-signed driver for the Broadcom `VID_19FF&PID_0239` dongle was
 prepared; see `drivers/README-test-driver.md`. That experiment requires Windows Test Mode and is
-documented separately — it is not part of the normal install.
+documented separately â€” it is not part of the normal install.
 
 ## Console view
 
@@ -219,40 +235,40 @@ Retail consoles do not expose internal telemetry (CPU/GPU temperature, fan RPM, 
 data) to a PC, so Pawd cannot read those values directly. Each profile records what can be observed
 from the PC and lets you enter readings taken with your own instrument:
 
-- **USB charging check** — read a controller battery on the PC, plug it into a chosen console USB
+- **USB charging check** â€” read a controller battery on the PC, plug it into a chosen console USB
   port for a set number of minutes, reconnect it to the PC, then read again. Pawd computes the gain,
   elapsed time, charge rate, and a good/bad verdict against a minimum-gain limit.
-- **Controller pairing handoff** — watch the PC's controller list while pairing a controller to
+- **Controller pairing handoff** â€” watch the PC's controller list while pairing a controller to
   the console; Pawd records the moment it disappears from Windows.
   - PS5: DualSense.
   - Switch: Joy-Con.
   - Switch 2: magnetic Joy-Con 2.
-  - Switch Lite: not applicable — controls are integrated, so this block is replaced by a note and
+  - Switch Lite: not applicable â€” controls are integrated, so this block is replaced by a note and
     the integrated-controls walkthrough step.
-- **LAN reachability** — pings a console hostname/IP from the PC (`POST /api/ps5/ping`).
+- **LAN reachability** â€” pings a console hostname/IP from the PC (`POST /api/ps5/ping`).
   - Switch: dock Ethernet or Wi-Fi.
   - Switch Lite: Wi-Fi only (no Ethernet dock).
   - Switch 2: dock wired LAN or Wi-Fi 6.
-- **Temperature / fan log** — manually enter readings by zone (°C and optional RPM). Each reading
+- **Temperature / fan log** â€” manually enter readings by zone (Â°C and optional RPM). Each reading
   is labelled GOOD or BAD with the exact reason, and trends are summarised.
-- **Charge power log (Switch family)** — enter watts from a USB-C power meter, with optional volts
-  and amps for traceability. If watts is left blank, Pawd calculates it from volts × amps. Each
+- **Charge power log (Switch family)** â€” enter watts from a USB-C power meter, with optional volts
+  and amps for traceability. If watts is left blank, Pawd calculates it from volts Ã— amps. Each
   reading gets a GOOD/BAD verdict against the editable watt limits, and the charging walkthrough
   step reflects both battery gain and watt readings.
 - Model-specific walkthroughs:
-  - **PS5** — power, HDMI, USB data ports, disc drive, rest mode.
-  - **Switch** — handheld screen/touch, Joy-Con, dock HDMI, dock USB-A, wired/Wi-Fi, game card, sleep.
-  - **Switch Lite** — handheld screen/touch, integrated controls, USB-C charging, Wi-Fi, game card, sleep.
-  - **Switch 2** — Joy-Con 2, dock HDMI and wired LAN/USB, both USB-C ports, game card, sleep.
+  - **PS5** â€” power, HDMI, USB data ports, disc drive, rest mode.
+  - **Switch** â€” handheld screen/touch, Joy-Con, dock HDMI, dock USB-A, wired/Wi-Fi, game card, sleep.
+  - **Switch Lite** â€” handheld screen/touch, integrated controls, USB-C charging, Wi-Fi, game card, sleep.
+  - **Switch 2** â€” Joy-Con 2, dock HDMI and wired LAN/USB, both USB-C ports, game card, sleep.
 
 ### Good vs bad measurements
 
-The **Good vs bad — pass criteria** block holds editable limits used to classify every console
+The **Good vs bad â€” pass criteria** block holds editable limits used to classify every console
 measurement:
 
 | Limit | Default | Used for |
 | --- | --- | --- |
-| Max temp | 75 °C | Manual temperature readings |
+| Max temp | 75 Â°C | Manual temperature readings |
 | Min fan RPM | 0 (off) | Manual fan readings |
 | Max ping | 100 ms | LAN ping average |
 | Max loss | 0 % | LAN ping packet loss |
@@ -261,10 +277,10 @@ measurement:
 | Max charge W | 0 (disabled) | Switch charge power meter readings |
 
 Set either watt limit to 0 to disable that side of the check. Each measurement shows **GOOD** or
-**BAD** plus why, for example `88 °C > 70 °C limit`, `average 80 ms > 60 ms`, or
+**BAD** plus why, for example `88 Â°C > 70 Â°C limit`, `average 80 ms > 60 ms`, or
 `18.4 W > 15 W limit`. Criteria are saved locally and included in reports, and each reading
 stores the limits that were active when it was taken. The defaults are conservative starting
-points, **not official Sony or Nintendo specifications** — adjust them to suit the console and test
+points, **not official Sony or Nintendo specifications** â€” adjust them to suit the console and test
 conditions.
 
 All console results are included in generated test reports. They are observational, not a substitute
@@ -277,7 +293,7 @@ Open the **Test reports** panel to:
 1. Optionally enter a tester name and session notes.
 2. Mark walkthrough steps **Pass** / **Fail** / **Skip** using the buttons on each step (the checkbox is a shortcut for Pass).
 3. Click **Generate report**. Pawd captures the current device state, all three walkthroughs, observed controller inputs, PS5 console results, and the recording list.
-4. Click **View** on a report, then use **Print → Save as PDF** in the browser to produce a PDF. **Download** saves the standalone HTML file.
+4. Click **View** on a report, then use **Print â†’ Save as PDF** in the browser to produce a PDF. **Download** saves the standalone HTML file.
 
 Reports are stored in `dist\reports\pawd-report-<timestamp>.html` with a `.json` sidecar summary.
 The generated HTML is fully self-contained (inline CSS, no external scripts or fonts). Recording links
@@ -296,14 +312,14 @@ The phone app has no Gradle dependency and builds directly with the Android SDK 
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "phone-app\build.ps1" `
-  -Out "dist\pawd-android-001.002.001.2026.apk"
+  -Out "dist\pawd-android-001.002.002.2026.apk"
 ```
 
 Defaults:
 - SDK: `F:\dev\android-sdk` (override with `-Sdk`)
 - Output: `static\pawd-selftest.apk` (override with `-Out`)
 - Debug keystore: `phone-app\debug.keystore` (created on first build)
-- App label: **Pawd**; version `001.002.001.2026` (version code 3)
+- App label: **Pawd**; version `001.002.002.2026` (version code 4)
 
 Install the signed APK with `adb install -r <apk>`; no root is required. Android exposes paired
 Bluetooth and recognized USB controllers to apps through input events, so no special USB permission
@@ -313,37 +329,39 @@ PnP inspection) remain in the Windows app.
 ## How it works
 
 - `server.py` serves the frontend from `static/` and exposes:
-  - `GET /api/version` — application version (`001.002.001.2026`)
-  - `GET /api/devices` — PnP/USB device list plus ADB status
-  - `POST /api/adb/install` — download and extract Android Platform Tools locally
-  - `GET /api/phone/status` — ADB state, connected serial, whether the phone app is installed/running, APK availability
-  - `POST /api/phone/start` — install + launch the phone self-test app
-  - `POST /api/phone/stop` — force-stop the phone self-test app
-  - `GET /api/phone/auto` — current auto-launch state and last auto-launch result
-  - `POST /api/phone/auto` — enable/disable auto-launch (`{"enabled": true}`); persists to `pawd-config.json`
-  - `GET /api/controllers` — detected game controllers with family (Xbox/PlayStation/Nintendo/generic/specialty), VID/PID, and auto-open state
-  - `GET /api/controllers/auto`, `POST /api/controllers/auto` — controller auto-open state (persisted)
-  - `GET /api/controllers/state?index=N&source=auto|xinput|dinput|demo` — live input snapshot with buttons, axes, triggers, and battery. `auto` tries XInput then DirectInput; the response `source` field reports which was used.
-  - `GET /api/controllers/dinput` — DirectInput availability, error, and enumerated joystick devices
-  - `POST /api/controllers/dinput/refresh` — force a DirectInput device rescan
-  - `GET /api/controllers/mappings` — saved per-device mappings plus factory defaults
-  - `POST /api/controllers/mappings` — save a mapping (`{"guid":"...","buttons":{...},"axes":{...},"triggers":{...}}`)
-  - `POST /api/controllers/mappings/reset` — remove a saved mapping (`{"guid":"..."}`)
-  - `POST /api/controllers/demo` — enable/disable synthetic demo input (`{"enabled": true}`); persisted to `pawd-config.json`
-  - `POST /api/controllers/rumble` — pulse motors (`{"index":0,"left":0.6,"right":0.6,"durationMs":400}`)
-  - `GET /api/controllers/battery` — current battery test session, samples, and result
-  - `POST /api/controllers/battery/sample` — take one reading (`{"index":0,"source":"auto","record":false}`)
-  - `POST /api/controllers/battery/start` — start a test (`{"index":0,"source":"auto","mode":"charge|discharge|benchmark","durationMs":900000,"intervalMs":5000}`)
-  - `POST /api/controllers/battery/stop`, `POST /api/controllers/battery/reset` — stop or clear a session
-  - `POST /api/ps5/ping` — ping a PS5 hostname/IP on the LAN (`{"host":"192.168.1.50"}`); returns reachability, packet loss, and average RTT
-- `GET /api/recordings` — list saved recordings and metadata
-  - `GET /api/recordings/file?name=...` — stream a saved WebM
-  - `POST /api/recordings/save?name=...&meta=...` — upload a recording with base64url JSON metadata
-  - `POST /api/recordings/delete` — delete a recording by name
-  - `GET /api/reports` — list saved reports and summary metadata
-  - `GET /api/reports/file?name=...` — serve a self-contained HTML report
-  - `POST /api/reports/save?name=...&meta=...` — upload a report with base64url JSON metadata
-  - `POST /api/reports/delete` — delete a report by name
+  - `GET /api/version` â€” application version (`001.002.002.2026`)
+  - `GET /api/devices` â€” PnP/USB device list plus ADB status
+  - `POST /api/adb/install` â€” download and extract Android Platform Tools locally
+  - `GET /api/flutter/status` - Flutter SDK availability (PATH/local install)
+  - `POST /api/flutter/install` - download and extract the latest stable Flutter SDK locally (Windows)
+  - `GET /api/phone/status` â€” ADB state, connected serial, whether the phone app is installed/running, APK availability
+  - `POST /api/phone/start` â€” install + launch the phone self-test app
+  - `POST /api/phone/stop` â€” force-stop the phone self-test app
+  - `GET /api/phone/auto` â€” current auto-launch state and last auto-launch result
+  - `POST /api/phone/auto` â€” enable/disable auto-launch (`{"enabled": true}`); persists to `pawd-config.json`
+  - `GET /api/controllers` â€” detected game controllers with family (Xbox/PlayStation/Nintendo/generic/specialty), VID/PID, and auto-open state
+  - `GET /api/controllers/auto`, `POST /api/controllers/auto` â€” controller auto-open state (persisted)
+  - `GET /api/controllers/state?index=N&source=auto|xinput|dinput|demo` â€” live input snapshot with buttons, axes, triggers, and battery. `auto` tries XInput then DirectInput; the response `source` field reports which was used.
+  - `GET /api/controllers/dinput` â€” DirectInput availability, error, and enumerated joystick devices
+  - `POST /api/controllers/dinput/refresh` â€” force a DirectInput device rescan
+  - `GET /api/controllers/mappings` â€” saved per-device mappings plus factory defaults
+  - `POST /api/controllers/mappings` â€” save a mapping (`{"guid":"...","buttons":{...},"axes":{...},"triggers":{...}}`)
+  - `POST /api/controllers/mappings/reset` â€” remove a saved mapping (`{"guid":"..."}`)
+  - `POST /api/controllers/demo` â€” enable/disable synthetic demo input (`{"enabled": true}`); persisted to `pawd-config.json`
+  - `POST /api/controllers/rumble` â€” pulse motors (`{"index":0,"left":0.6,"right":0.6,"durationMs":400}`)
+  - `GET /api/controllers/battery` â€” current battery test session, samples, and result
+  - `POST /api/controllers/battery/sample` â€” take one reading (`{"index":0,"source":"auto","record":false}`)
+  - `POST /api/controllers/battery/start` â€” start a test (`{"index":0,"source":"auto","mode":"charge|discharge|benchmark","durationMs":900000,"intervalMs":5000}`)
+  - `POST /api/controllers/battery/stop`, `POST /api/controllers/battery/reset` â€” stop or clear a session
+  - `POST /api/ps5/ping` â€” ping a PS5 hostname/IP on the LAN (`{"host":"192.168.1.50"}`); returns reachability, packet loss, and average RTT
+- `GET /api/recordings` â€” list saved recordings and metadata
+  - `GET /api/recordings/file?name=...` â€” stream a saved WebM
+  - `POST /api/recordings/save?name=...&meta=...` â€” upload a recording with base64url JSON metadata
+  - `POST /api/recordings/delete` â€” delete a recording by name
+  - `GET /api/reports` â€” list saved reports and summary metadata
+  - `GET /api/reports/file?name=...` â€” serve a self-contained HTML report
+  - `POST /api/reports/save?name=...&meta=...` â€” upload a report with base64url JSON metadata
+  - `POST /api/reports/delete` â€” delete a report by name
 - Device discovery uses the in-process SetupAPI helper (`pnp.py`), with PowerShell only as a fallback; ADB lookup uses `adb devices -l` when available.
 - The UI lists detected devices, guides you through Android or controller checks, and drives the phone app.
 - `controller.py` wraps XInput via `ctypes` (`xinput1_4.dll` / `xinput1_3.dll` / `xinput9_1_0.dll`) and provides `read_state()`, `rumble()`, `connected_indices()`, and `demo_state()`. It is imported by `server.py`, so PyInstaller bundles it automatically.
@@ -359,3 +377,8 @@ PnP inspection) remain in the Windows app.
 - Auto-launch retries a failed attempt every 30 seconds while a device stays connected.
 - The ADB installer places tools in `tools/platform-tools` within this app folder; it does not permanently modify system PATH.
 - This is a local diagnostic helper, not a replacement for OEM/manufacturer test suites.
+
+
+
+
+

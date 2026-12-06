@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Sdk = "F:\dev\android-sdk",
     [string]$Out = "",
     [switch]$SkipPackage
@@ -57,7 +57,7 @@ Write-Host "Linking APK resources..."
     --manifest (Join-Path $Root "AndroidManifest.xml") `
     -R $ResZip --java $Gen `
     --min-sdk-version 26 --target-sdk-version 36 `
-    --version-code 3 --version-name "001.002.001.2026" --auto-add-overlay
+    --version-code 4 --version-name "001.002.002.2026" --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Host "Compiling Java sources..."
@@ -100,3 +100,5 @@ if (-not $SkipPackage) {
 } else {
     Write-Host "Built: $Signed"
 }
+
+
